@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MIKHMON Node — Modern RouterOS Console</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Toast notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Login View -->
+  <main id="loginView" class="login-shell hidden">
+    <section class="login-card">
+      <div class="lang-switch-login">
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" class="lang-btn" data-lang="id">ID</button>
+          <button type="button" class="lang-btn" data-lang="en">EN</button>
+        </div>
+      </div>
+      <div class="brand-lockup">
+        <div class="brand-icon" aria-hidden="true">
+          <i data-lucide="wifi"></i>
+        </div>
+        <div>
+          <h1>MIKHMON <span>Node</span></h1>
+          <p class="subtitle" data-i18n="login_subtitle">Modern MikroTik Hotspot Console</p>
+        </div>
+      </div>
+
+      <form id="loginForm" class="stack-md">
+        <label class="field">
+          <span data-i18n="username">Username</span>
+          <input type="text" id="loginUser" name="username" autocomplete="username" placeholder="admin" required />
+        </label>
+        <label class="field">
+          <span data-i18n="password">Password</span>
+          <input type="password" id="loginPass" name="password" autocomplete="current-password" placeholder="••••••••" required />
+        </label>
+        <div id="loginError" class="form-error hidden"></div>
+        <button type="submit" class="btn btn-primary btn-block" id="loginBtn" data-i18n="sign_in">Sign In</button>
+      </form>
+
+      <p class="hint" data-i18n="login_hint">
+        Default login: admin / admin123. Change this password after you sign in.
+      </p>
+      <p class="credit-line">
+        <span data-i18n="credit_before">Based on</span>
+        <a href="https://laksa19.github.io/" target="_blank" rel="noopener noreferrer">MIKHMON</a>
+        <span data-i18n="credit_after">by Laksamadi Guko</span>
+      </p>
+    </section>
+  </main>
+
+  <!-- Main App Shell -->
+  <div id="appShell" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-icon small" aria-hidden="true">
+          <i data-lucide="wifi"></i>
+        </div>
+        <div>
+          <strong>MIKHMON</strong>
+          <small>Node.js v1.0</small>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <div class="nav-group">
+          <span class="nav-group-label" data-i18n="grp_overview">Utama</span>
+          <button class="nav-item active" data-view="sessions">
+            <i data-lucide="server"></i>
+            <span data-i18n="nav_sessions">Router Sessions</span>
+          </button>
+          <button class="nav-item" data-view="dashboard" id="navDashboard" disabled>
+            <i data-lucide="layout-dashboard"></i>
+            <span data-i18n="nav_dashboard">Dashboard</span>
+          </button>
+        </div>
+
+        <div class="nav-group">
+          <span class="nav-group-label" data-i18n="grp_services">Layanan</span>
+          <button class="nav-item" data-view="hotspot" id="navHotspot" disabled>
+            <i data-lucide="wifi"></i>
+            <span data-i18n="nav_hotspot">Hotspot</span>
+          </button>
+          <button class="nav-item" data-view="vouchers" id="navVouchers" disabled>
+            <i data-lucide="printer"></i>
+            <span data-i18n="nav_vouchers">Print Vouchers</span>
+          </button>
+          <button class="nav-item" data-view="ppp" id="navPpp" disabled>
+            <i data-lucide="users"></i>
+            <span data-i18n="nav_ppp">PPPoE Server</span>
+          </button>
+        </div>
+
+        <div class="nav-group">
+          <span class="nav-group-label" data-i18n="grp_system">Sistem</span>
+          <button class="nav-item" data-view="reports" id="navReports" disabled>
+            <i data-lucide="file-bar-chart"></i>
+            <span data-i18n="nav_reports">Reports</span>
+          </button>
+          <button class="nav-item" data-view="system" id="navSystem" disabled>
+            <i data-lucide="settings"></i>
+            <span data-i18n="nav_system">System</span>
+          </button>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="lang-switch" role="group" aria-label="Language" style="align-self:flex-start">
+          <button type="button" class="lang-btn" data-lang="id">ID</button>
+          <button type="button" class="lang-btn" data-lang="en">EN</button>
+        </div>
+        <div class="active-user">
+          <span class="dot-online"></span>
+          <span id="currentUserLabel">admin</span>
+        </div>
+        <div class="footer-actions">
+          <button class="btn btn-ghost btn-sm" id="openPasswordModalBtn" data-i18n="btn_password">Password</button>
+          <button class="btn btn-ghost btn-sm" id="logoutBtn" data-i18n="btn_logout">Logout</button>
+        </div>
+        <div class="sidebar-credit">
+          <span data-i18n="credit_short">Original MIKHMON:</span>
+          <a href="https://laksa19.github.io/" target="_blank" rel="noopener noreferrer">laksa19.github.io</a>
+        </div>
+      </div>
+    </aside>
+
+    <main class="content">
+      <!-- Sessions View -->
+      <section id="sessionsView" class="view">
+        <header class="page-header">
+          <div>
+            <h2 data-i18n="sessions_title">Router Sessions</h2>
+            <p class="subtitle" data-i18n="sessions_subtitle">Kelola koneksi MikroTik RouterOS API (port 8728 / SSL 8729)</p>
+          </div>
+          <button class="btn btn-primary" id="addSessionBtn" data-i18n="add_router">+ Add Router</button>
+        </header>
+
+        <div id="sessionsGrid" class="sessions-grid"></div>
+        <div id="sessionsEmpty" class="empty-state hidden">
+          <h3 data-i18n="no_routers_title">Belum ada router tersimpan</h3>
+          <p data-i18n="no_routers_desc">Tambahkan koneksi MikroTik untuk menguji API dan membuka dashboard live.</p>
+          <button class="btn btn-primary" id="emptyAddBtn" data-i18n="add_router">+ Add Router</button>
+        </div>
+      </section>
+
+      <!-- Dashboard View -->
+      <section id="dashboardView" class="view hidden">
+        <header class="page-header">
+          <div>
+            <div class="title-row">
+              <button class="btn btn-ghost btn-sm" id="backToSessionsBtn" data-i18n="back">← Back</button>
+              <h2 id="dashTitle">Dashboard</h2>
+              <span id="dashStatusBadge" class="badge badge-neutral">Connecting...</span>
+            </div>
+            <p id="dashSubtitle" class="subtitle">—</p>
+          </div>
+          <div class="header-actions">
+            <label class="toggle">
+              <input type="checkbox" id="autoRefreshToggle" checked />
+              <span data-i18n="auto_refresh">Auto Refresh</span>
+            </label>
+            <button class="btn btn-secondary" id="refreshDashBtn" data-i18n="refresh">Refresh</button>
+          </div>
+        </header>
+
+        <div id="dashError" class="banner-error hidden"></div>
+
+        <!-- Top 3 Summary Cards -->
+        <div class="dash-top-grid">
+          <article class="card dash-info-card">
+            <div class="dash-info-icon" aria-hidden="true">
+              <i data-lucide="calendar-clock"></i>
+            </div>
+            <div class="dash-info-body">
+              <div><span class="dash-info-label">System date & time</span></div>
+              <div class="dash-info-val" id="dashClock">—</div>
+              <div class="dash-info-sub">Uptime : <span id="kpiUptime">—</span></div>
+            </div>
+          </article>
+
+          <article class="card dash-info-card">
+            <div class="dash-info-icon" aria-hidden="true">
+              <i data-lucide="info"></i>
+            </div>
+            <div class="dash-info-body">
+              <div class="dash-info-sub">Board Name : <strong id="dashBoard">—</strong></div>
+              <div class="dash-info-sub">Model : <strong id="dashModel">—</strong></div>
+              <div class="dash-info-sub">Router OS : <strong id="kpiVersion">—</strong></div>
+            </div>
+          </article>
+
+          <article class="card dash-info-card">
+            <div class="dash-info-icon" aria-hidden="true">
+              <i data-lucide="cpu"></i>
+            </div>
+            <div class="dash-info-body">
+              <div class="dash-info-sub">CPU Load : <strong id="kpiCpu">—</strong></div>
+              <div class="dash-info-sub">Free Memory : <strong id="kpiMemFree">—</strong></div>
+              <div class="dash-info-sub">Free HDD : <strong id="kpiHddFree">—</strong></div>
+            </div>
+          </article>
+        </div>
+
+        <!-- Main 2-Column Dashboard Grid -->
+        <div class="dash-main-grid">
+          <div class="dash-left-col">
+            <!-- Hotspot Panel -->
+            <section class="card dash-panel">
+              <div class="dash-panel-head">
+                <i data-lucide="wifi"></i>
+                <h3>Hotspot</h3>
+              </div>
+              <div class="tile-grid tile-grid-4">
+                <button type="button" class="dash-tile tile-blue" data-jump="hotspot:active">
+                  <strong class="tile-num"><span id="kpiActive">0</span> <small id="kpiActiveUnit">items</small></strong>
+                  <span class="tile-label">Hotspot Active</span>
+                </button>
+                <button type="button" class="dash-tile tile-green" data-jump="hotspot:users">
+                  <strong class="tile-num"><span id="kpiUsers">0</span> <small id="kpiUsersUnit">items</small></strong>
+                  <span class="tile-label">Hotspot User</span>
+                </button>
+                <button type="button" class="dash-tile tile-amber" data-jump="hotspot:add-user">
+                  <strong class="tile-num">+ Add</strong>
+                  <span class="tile-label">Hotspot User</span>
+                </button>
+                <button type="button" class="dash-tile tile-red" data-jump="hotspot:generate">
+                  <strong class="tile-num">+ Generate</strong>
+                  <span class="tile-label">Hotspot User</span>
+                </button>
+              </div>
+            </section>
+
+            <!-- PPP Panel -->
+            <section class="card dash-panel">
+              <div class="dash-panel-head">
+                <i data-lucide="network"></i>
+                <h3>PPP</h3>
+              </div>
+              <div class="tile-grid tile-grid-3">
+                <button type="button" class="dash-tile tile-blue" data-jump="ppp:active">
+                  <strong class="tile-num"><span id="kpiPppActive">0</span> <small id="kpiPppActiveUnit">item</small></strong>
+                  <span class="tile-label">PPP Active</span>
+                </button>
+                <button type="button" class="dash-tile tile-green" data-jump="ppp:profiles">
+                  <strong class="tile-num"><span id="kpiPppProfiles">0</span> <small id="kpiPppProfilesUnit">items</small></strong>
+                  <span class="tile-label">PPP Profiles</span>
+                </button>
+                <button type="button" class="dash-tile tile-amber" data-jump="ppp:secrets">
+                  <strong class="tile-num"><span id="kpiPppSecrets">0</span> <small id="kpiPppSecretsUnit">items</small></strong>
+                  <span class="tile-label">PPP Secrets</span>
+                </button>
+              </div>
+            </section>
+
+            <!-- Traffic Panel -->
+            <section class="card dash-panel">
+              <div class="dash-panel-head space-between">
+                <div class="dash-panel-title">
+                  <i data-lucide="activity"></i>
+                  <h3 data-i18n="dash_traffic">Traffic</h3>
+                </div>
+                <select id="dashTrafficIface" class="select-input dash-iface-select"></select>
+              </div>
+              <div class="dash-traffic-title">Interface <span id="dashTrafficIfaceName">ether1</span></div>
+              <div class="chart-box dash-chart-box">
+                <svg id="dashTrafficChart" viewBox="0 0 640 200" preserveAspectRatio="none"></svg>
+              </div>
+              <div class="dash-traffic-legend">
+                <span><i class="legend-dot dot-tx"></i> Tx: <strong id="dashTxVal">0 bps</strong></span>
+                <span><i class="legend-dot dot-rx"></i> Rx: <strong id="dashRxVal">0 bps</strong></span>
+              </div>
+            </section>
+          </div>
+
+          <!-- Right Column: Hotspot Log -->
+          <section class="card dash-panel dash-log-panel">
+            <div class="dash-income-box" style="margin-bottom:12px;padding:10px 12px;border-radius:12px;font-size:0.84rem;">
+              <div style="font-weight:700;margin-bottom:4px;color:var(--primary);" data-i18n="income_title">Pendapatan</div>
+              <div><span data-i18n="income_today">Hari Ini</span>: <strong id="dashIncomeToday">Rp 0</strong> (<span id="dashIncomeTodayCount">0</span>)</div>
+              <div><span data-i18n="income_month">Bulan Ini</span>: <strong id="dashIncomeMonth">Rp 0</strong> (<span id="dashIncomeMonthCount">0</span>)</div>
+            </div>
+            <div class="dash-panel-head space-between">
+              <div class="dash-panel-title">
+                <i data-lucide="scroll-text"></i>
+                <h3 data-i18n="dash_hotspot_log">Hotspot Log</h3>
+              </div>
+              <input type="search" id="logFilterInput" class="search-input" style="max-width:130px" placeholder="Filter..." data-i18n-placeholder="filter_logs" />
+            </div>
+            <div class="table-wrap dash-log-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Time</th>
+                    <th>Users (IP)</th>
+                    <th>Messages</th>
+                  </tr>
+                </thead>
+                <tbody id="logsTableBody">
+                  <tr><td colspan="3" class="muted">No logs loaded.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </section>
+      <!-- Hotspot View -->
+      <section id="hotspotView" class="view hidden">
+        <header class="page-header">
+          <div>
+            <h2 data-i18n="hotspot_title">Hotspot Management</h2>
+            <p id="hsSubtitle" class="subtitle" data-i18n="hotspot_subtitle">Users, voucher generator, profiles, active, hosts, cookies & IP bindings</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-secondary" id="hsRefreshBtn" data-i18n="refresh">Refresh</button>
+          </div>
+        </header>
+
+        <div class="tabs" role="tablist">
+          <button class="tab active" data-tab="users" data-i18n="tab_users">Users</button>
+          <button class="tab" data-tab="profiles" data-i18n="tab_profiles">Profiles</button>
+          <button class="tab" data-tab="active" data-i18n="tab_active">Active</button>
+          <button class="tab" data-tab="hosts" data-i18n="tab_hosts">Hosts</button>
+          <button class="tab" data-tab="cookies" data-i18n="tab_cookies">Cookies</button>
+          <button class="tab" data-tab="ip-bindings" data-i18n="tab_ip_bindings">IP Binding</button>
+        </div>
+
+        <div id="hsError" class="banner-error hidden"></div>
+
+        <div class="card section-card">
+          <div class="section-head" id="hsToolbar">
+            <div class="toolbar-left">
+              <input type="search" id="hsSearchInput" class="search-input" placeholder="Search..." data-i18n-placeholder="search" />
+              <select id="hsProfileFilter" class="select-input">
+                <option value="all" data-i18n="all_profiles">All profiles</option>
+              </select>
+            </div>
+            <div class="toolbar-right" id="hsActions"></div>
+          </div>
+          <div class="table-wrap table-tall">
+            <table>
+              <thead id="hsTableHead"></thead>
+              <tbody id="hsTableBody">
+                <tr><td class="muted">Select a router session to load hotspot data.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+      <!-- PPPoE View -->
+      <section id="pppView" class="view hidden">
+        <header class="page-header">
+          <div>
+            <h2 data-i18n="ppp_title">PPPoE Server</h2>
+            <p id="pppSubtitle" class="subtitle" data-i18n="ppp_subtitle">Secrets, PPP profiles, and active connections</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-secondary" id="pppRefreshBtn" data-i18n="refresh">Refresh</button>
+          </div>
+        </header>
+
+        <div class="tabs" role="tablist">
+          <button class="tab ppp-tab active" data-ppp-tab="secrets" data-i18n="tab_secrets">Secrets</button>
+          <button class="tab ppp-tab" data-ppp-tab="profiles" data-i18n="tab_profiles">Profiles</button>
+          <button class="tab ppp-tab" data-ppp-tab="active" data-i18n="tab_active">Active</button>
+        </div>
+
+        <div id="pppError" class="banner-error hidden"></div>
+
+        <div class="card section-card">
+          <div class="section-head">
+            <div class="toolbar-left">
+              <input type="search" id="pppSearchInput" class="search-input" placeholder="Search..." data-i18n-placeholder="search" />
+            </div>
+            <div class="toolbar-right" id="pppActions"></div>
+          </div>
+          <div class="table-wrap table-tall">
+            <table>
+              <thead id="pppTableHead"></thead>
+              <tbody id="pppTableBody">
+                <tr><td class="muted">Select a router session to load PPPoE data.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- System View -->
+      <section id="systemView" class="view hidden">
+        <header class="page-header">
+          <div>
+            <h2 data-i18n="sys_title">System & Network</h2>
+            <p id="sysSubtitle" class="subtitle" data-i18n="sys_subtitle">Live traffic monitor, DHCP leases, scheduler & power controls</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-secondary" id="sysRefreshBtn" data-i18n="refresh">Refresh</button>
+          </div>
+        </header>
+
+        <div class="tabs" role="tablist">
+          <button class="tab sys-tab active" data-sys-tab="traffic" data-i18n="tab_traffic">Traffic Monitor</button>
+          <button class="tab sys-tab" data-sys-tab="dhcp" data-i18n="tab_dhcp">DHCP Leases</button>
+          <button class="tab sys-tab" data-sys-tab="scheduler" data-i18n="tab_scheduler">Schedulers</button>
+          <button class="tab sys-tab" data-sys-tab="backup" data-i18n="tab_backup">Backup</button>
+          <button class="tab sys-tab" data-sys-tab="power" data-i18n="tab_power">Power</button>
+        </div>
+
+        <div id="sysError" class="banner-error hidden"></div>
+
+        <!-- Traffic Monitor -->
+        <div id="sysTrafficPanel" class="card section-card">
+          <div class="section-head">
+            <div class="toolbar-left">
+              <select id="trafficIfaceSelect" class="select-input"></select>
+              <label class="toggle">
+                <input type="checkbox" id="trafficPollToggle" checked />
+                <span data-i18n="live_poll">Live Poll (2s)</span>
+              </label>
+            </div>
+            <div class="toolbar-right">
+              <span class="badge badge-ok" id="trafficRxLabel">Rx: 0 bps</span>
+              <span class="badge badge-neutral" id="trafficTxLabel">Tx: 0 bps</span>
+            </div>
+          </div>
+          <div class="chart-box">
+            <svg id="trafficChart" viewBox="0 0 600 180" preserveAspectRatio="none"></svg>
+          </div>
+          <p class="muted" style="font-size:0.8rem;margin:10px 0 0" data-i18n="traffic_legend">
+            Biru = Download (Rx) • Ungu = Upload (Tx) • 30 sampel terakhir
+          </p>
+        </div>
+
+        <!-- DHCP & Schedulers Table -->
+        <div id="sysTablePanel" class="card section-card hidden">
+          <div class="section-head">
+            <input type="search" id="sysSearchInput" class="search-input" placeholder="Search..." data-i18n-placeholder="search" />
+          </div>
+          <div class="table-wrap table-tall">
+            <table>
+              <thead id="sysTableHead"></thead>
+              <tbody id="sysTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Backup Config Panel -->
+        <div id="sysBackupPanel" class="card section-card hidden">
+          <div class="section-head">
+            <div>
+              <h3 data-i18n="backup_title">Backup Konfigurasi MikroTik</h3>
+              <p class="subtitle" data-i18n="backup_desc">Simpan file .backup atau ekspor teks .rsc langsung di penyimpanan router.</p>
+            </div>
+          </div>
+          <div class="toolbar-left" style="margin-bottom:14px;">
+            <input type="text" id="backupNameInput" class="search-input" style="max-width:240px;" placeholder="Nama file (opsional)" data-i18n-placeholder="backup_name_ph" />
+            <input type="password" id="backupPassInput" class="search-input" style="max-width:200px;" placeholder="Password backup (opsional)" data-i18n-placeholder="backup_pass_ph" />
+            <button class="btn btn-primary btn-sm" id="btnCreateBackup" data-i18n="btn_create_backup">Buat Backup (.backup)</button>
+            <button class="btn btn-secondary btn-sm" id="btnExportRsc" data-i18n="btn_export_rsc">Ekspor Config (.rsc)</button>
+          </div>
+          <div class="table-wrap table-tall">
+            <table>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Type</th>
+                  <th>Size</th>
+                  <th>Created</th>
+                  <th data-i18n="col_actions">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="backupTableBody">
+                <tr><td colspan="5" class="muted">—</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Power Controls -->
+        <div id="sysPowerPanel" class="card section-card hidden">
+          <h3 data-i18n="power_title">Power Controls</h3>
+          <p class="subtitle" style="margin-bottom:18px" data-i18n="power_desc">
+            Perintah ini akan dikirim langsung ke router MikroTik yang sedang aktif. Pastikan tidak ada konfigurasi yang belum tersimpan.
+          </p>
+          <div class="toolbar-left">
+            <button class="btn btn-secondary" id="btnPingTest" data-i18n="btn_ping_test">Uji Ping</button>
+            <button class="btn btn-secondary" id="btnRebootRouter" data-i18n="btn_reboot">Reboot Router</button>
+            <button class="btn btn-danger" id="btnShutdownRouter" data-i18n="btn_shutdown">Shutdown Router</button>
+          </div>
+          <div id="pingResultBox" class="test-result hidden" style="margin-top:12px;"></div>
+        </div>
+      </section>
+      <!-- Reports & Print View -->
+      <section id="reportsView" class="view hidden">
+        <header class="page-header">
+          <div>
+            <h2 data-i18n="rep_title">Reports & Voucher Print</h2>
+            <p id="repSubtitle" class="subtitle" data-i18n="rep_subtitle">Selling report, user log CSV export, and printable voucher templates</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-secondary" id="repRefreshBtn" data-i18n="refresh">Refresh</button>
+          </div>
+        </header>
+
+        <div class="tabs" role="tablist">
+          <button class="tab rep-tab active" data-rep-tab="selling" data-i18n="tab_selling">Selling Report</button>
+          <button class="tab rep-tab" data-rep-tab="user-log" data-i18n="tab_user_log">User Log</button>
+          <button class="tab rep-tab" data-rep-tab="vouchers" data-i18n="tab_vouchers">Print Vouchers</button>
+        </div>
+
+        <div id="repError" class="banner-error hidden"></div>
+
+        <!-- Selling & User Log Panel -->
+        <div id="repDataPanel">
+          <div id="repKpiRow" class="kpi-grid" style="margin-bottom:16px">
+            <article class="card kpi-card">
+              <span class="kpi-label" data-i18n="kpi_total_sales">Total Sales</span>
+              <strong class="kpi-value highlight" id="repTotalSales">Rp 0</strong>
+            </article>
+            <article class="card kpi-card">
+              <span class="kpi-label" data-i18n="kpi_transactions">Transactions</span>
+              <strong class="kpi-value" id="repTotalCount">0</strong>
+            </article>
+          </div>
+
+          <div id="repResumeCard" class="card section-card">
+            <div class="section-head">
+              <h3 data-i18n="rep_resume_title">Daily Sales Summary</h3>
+              <span class="badge badge-neutral" id="repResumeLabel">—</span>
+            </div>
+            <div class="chart-box" style="height:150px;">
+              <svg id="repResumeChart" viewBox="0 0 640 130" preserveAspectRatio="none"></svg>
+            </div>
+          </div>
+
+          <div id="repMonthsCard" class="card section-card">
+            <div class="section-head">
+              <h3 data-i18n="rep_monthly_title">Ringkasan per Bulan</h3>
+              <span class="muted" style="font-size:0.8rem;" data-i18n="rep_monthly_hint">Menghapus bulan akan menghapus data permanen di MikroTik.</span>
+            </div>
+            <div class="table-wrap" style="max-height:240px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th data-i18n="col_month">Bulan</th>
+                    <th data-i18n="kpi_transactions">Transaksi</th>
+                    <th data-i18n="kpi_total_sales">Total Penjualan</th>
+                    <th data-i18n="col_actions">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="repMonthsBody">
+                  <tr><td colspan="4" class="muted">—</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card section-card">
+            <div class="section-head">
+              <div class="toolbar-left">
+                <select id="repDay" class="select-input" style="min-width:90px">
+                  <option value="" data-i18n="all_days">All Days</option>
+                </select>
+                <select id="repMonth" class="select-input" style="min-width:120px">
+                  <option value="" data-i18n="all_months">All Months</option>
+                  <option value="jan">January</option>
+                  <option value="feb">February</option>
+                  <option value="mar">March</option>
+                  <option value="apr">April</option>
+                  <option value="may">May</option>
+                  <option value="jun">June</option>
+                  <option value="jul">July</option>
+                  <option value="aug">August</option>
+                  <option value="sep">September</option>
+                  <option value="oct">October</option>
+                  <option value="nov">November</option>
+                  <option value="dec">December</option>
+                </select>
+                <select id="repYear" class="select-input" style="min-width:95px"></select>
+                <button class="btn btn-primary btn-sm" id="repApplyFilter" data-i18n="btn_filter">Filter</button>
+                <button class="btn btn-ghost btn-sm" id="repShowAll" data-i18n="btn_show_all">Show All</button>
+              </div>
+              <div class="toolbar-right">
+                <input type="search" id="repSearchInput" class="search-input" placeholder="Search..." data-i18n-placeholder="search" />
+                <button class="btn btn-secondary btn-sm" id="repExportCsvBtn" data-i18n="btn_export_csv">Export CSV</button>
+                <button class="btn btn-danger btn-sm" id="repDeleteScopeBtn" data-i18n="btn_delete_scope">Hapus Semua</button>
+              </div>
+            </div>
+            <div class="table-wrap table-tall">
+              <table>
+                <thead id="repTableHead"></thead>
+                <tbody id="repTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Print Vouchers Panel -->
+        <div id="repVouchersPanel" class="hidden">
+          <!-- Quick Print Presets -->
+          <div class="card section-card">
+            <div class="section-head">
+              <h3 data-i18n="qp_title">Quick Print Presets</h3>
+              <button class="btn btn-primary btn-sm" id="btnAddQpPreset" data-i18n="qp_add_preset">+ Add Preset</button>
+            </div>
+            <div id="qpGrid" class="sessions-grid">
+              <p class="muted">No Quick Print presets saved yet.</p>
+            </div>
+          </div>
+
+          <!-- Vouchers by Profile Summary -->
+          <div class="card section-card">
+            <div class="section-head">
+              <h3 data-i18n="vbp_title">Vouchers per Profile</h3>
+            </div>
+            <div id="vbpGrid" class="chip-list">
+              <span class="muted">Loading...</span>
+            </div>
+          </div>
+
+          <div class="card section-card">
+            <div class="section-head">
+              <div class="toolbar-left">
+                <select id="vpProfileFilter" class="select-input">
+                  <option value="all" data-i18n="all_profiles">All profiles</option>
+                </select>
+                <select id="vpCommentFilter" class="select-input">
+                  <option value="" data-i18n="all_batches">Semua batch</option>
+                </select>
+                <select id="vpTemplateSelect" class="select-input">
+                  <option value="default" data-i18n="tpl_default">Default Card</option>
+                  <option value="small" data-i18n="tpl_small">Small Card</option>
+                  <option value="thermal" data-i18n="tpl_thermal">Thermal (58mm)</option>
+                </select>
+                <label class="toggle">
+                  <input type="checkbox" id="vpQrToggle" />
+                  <span>QR Code</span>
+                </label>
+                <button class="btn btn-secondary btn-sm" id="vpLoadBtn" data-i18n="btn_load">Load</button>
+              </div>
+              <div class="toolbar-right">
+                <input type="file" id="vpLogoInput" accept="image/png,image/jpeg,image/webp" class="hidden" />
+                <button class="btn btn-ghost btn-sm" id="vpUploadLogoBtn" data-i18n="btn_upload_logo">Upload Logo</button>
+                <button class="btn btn-danger btn-sm hidden" id="vpRemoveLogoBtn" data-i18n="btn_delete_logo">Delete Logo</button>
+                <span class="badge badge-neutral" id="vpCountBadge">0 vouchers</span>
+                <button class="btn btn-primary btn-sm" id="vpPrintBtn" data-i18n="btn_print">Print</button>
+              </div>
+            </div>
+            <div id="voucherPreviewGrid" class="voucher-grid default">
+              <p class="muted">Click Load or open this tab with a connected router to preview printable vouchers.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Add PPP Secret Dialog -->
+  <dialog id="pppSecretModal" class="modal">
+    <form id="pppSecretForm" class="modal-card" method="dialog">
+      <div class="modal-header">
+        <h3 data-i18n="modal_add_secret">Add PPP Secret</h3>
+        <button type="button" class="icon-btn" data-close="pppSecretModal" aria-label="Close">×</button>
+      </div>
+      <div class="form-grid">
+        <label class="field">
+          <span>Username / Name *</span>
+          <input type="text" id="secName" required />
+        </label>
+        <label class="field">
+          <span>Password</span>
+          <input type="text" id="secPass" />
+        </label>
+        <label class="field">
+          <span>Service</span>
+          <select id="secService">
+            <option value="pppoe">pppoe</option>
+            <option value="any">any</option>
+            <option value="pptp">pptp</option>
+            <option value="l2tp">l2tp</option>
+            <option value="ovpn">ovpn</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Profile</span>
+          <select id="secProfile"></select>
+        </label>
+        <label class="field">
+          <span>Caller ID (MAC)</span>
+          <input type="text" id="secCaller" placeholder="Optional" />
+        </label>
+        <label class="field">
+          <span>Local Address</span>
+          <input type="text" id="secLocal" placeholder="Optional" />
+        </label>
+        <label class="field">
+          <span>Remote Address</span>
+          <input type="text" id="secRemote" placeholder="Optional" />
+        </label>
+        <label class="field">
+          <span>Comment</span>
+          <input type="text" id="secComment" placeholder="Optional" />
+        </label>
+      </div>
+      <div id="pppSecretError" class="form-error hidden"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close="pppSecretModal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Create Secret</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Add PPP Profile Dialog -->
+  <dialog id="pppProfileModal" class="modal">
+    <form id="pppProfileForm" class="modal-card modal-sm" method="dialog">
+      <div class="modal-header">
+        <h3 data-i18n="modal_add_ppp_profile">Add PPP Profile</h3>
+        <button type="button" class="icon-btn" data-close="pppProfileModal" aria-label="Close">×</button>
+      </div>
+      <div class="stack-md">
+        <label class="field">
+          <span>Profile Name *</span>
+          <input type="text" id="pppProfName" required />
+        </label>
+        <label class="field">
+          <span>Local Address</span>
+          <input type="text" id="pppProfLocal" placeholder="10.10.10.1" />
+        </label>
+        <label class="field">
+          <span>Remote Address / Pool</span>
+          <input type="text" id="pppProfRemote" placeholder="pppoe-pool" />
+        </label>
+        <label class="field">
+          <span>Rate Limit (rx/tx)</span>
+          <input type="text" id="pppProfRate" placeholder="10M/10M" />
+        </label>
+        <label class="field">
+          <span>DNS Server</span>
+          <input type="text" id="pppProfDns" placeholder="8.8.8.8" />
+        </label>
+        <label class="field">
+          <span>Only One</span>
+          <select id="pppProfOnlyOne">
+            <option value="default">default</option>
+            <option value="yes">yes</option>
+            <option value="no">no</option>
+          </select>
+        </label>
+      </div>
+      <div id="pppProfileError" class="form-error hidden"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close="pppProfileModal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Create Profile</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Add Hotspot User Dialog -->
+  <dialog id="hsUserModal" class="modal">
+    <form id="hsUserForm" class="modal-card" method="dialog">
+      <div class="modal-header">
+        <h3 data-i18n="modal_add_user">Add Hotspot User</h3>
+        <button type="button" class="icon-btn" data-close="hsUserModal" aria-label="Close">×</button>
+      </div>
+      <div class="form-grid">
+        <label class="field">
+          <span>Server</span>
+          <select id="hsUserServer"></select>
+        </label>
+        <label class="field">
+          <span>Profile</span>
+          <select id="hsUserProfile"></select>
+        </label>
+        <label class="field">
+          <span>Username *</span>
+          <input type="text" id="hsUserName" required />
+        </label>
+        <label class="field">
+          <span>Password</span>
+          <input type="text" id="hsUserPass" placeholder="Optional / same as username" />
+        </label>
+        <label class="field">
+          <span>Time Limit (e.g. 1h, 1d)</span>
+          <input type="text" id="hsUserUptime" placeholder="1d" />
+        </label>
+        <label class="field">
+          <span>Data Limit (MB)</span>
+          <input type="number" id="hsUserDataMb" min="0" placeholder="0 = unlimited" />
+        </label>
+      </div>
+      <label class="field" style="margin-top:14px">
+        <span>Comment</span>
+        <input type="text" id="hsUserComment" placeholder="e.g. pelanggan-baru" />
+      </label>
+      <div id="hsUserError" class="form-error hidden"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close="hsUserModal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Create User</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Generate Vouchers Dialog -->
+  <dialog id="hsGenModal" class="modal">
+    <form id="hsGenForm" class="modal-card" method="dialog">
+      <div class="modal-header">
+        <h3 data-i18n="modal_generate">Generate Vouchers</h3>
+        <button type="button" class="icon-btn" data-close="hsGenModal" aria-label="Close">×</button>
+      </div>
+      <div class="form-grid">
+        <label class="field">
+          <span>Quantity (1–200)</span>
+          <input type="number" id="genQty" value="10" min="1" max="200" required />
+        </label>
+        <label class="field">
+          <span>Server</span>
+          <select id="genServer"></select>
+        </label>
+        <label class="field">
+          <span>User Mode</span>
+          <select id="genMode">
+            <option value="vc">Username = Password (Voucher)</option>
+            <option value="up">Username & Password berbeda</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Character Set</span>
+          <select id="genCharset">
+            <option value="alnum">Lowercase + Numbers</option>
+            <option value="num">Numbers only</option>
+            <option value="lower">Lowercase only</option>
+            <option value="upper">Uppercase only</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Code Length (4–12)</span>
+          <input type="number" id="genLength" value="6" min="4" max="12" />
+        </label>
+        <label class="field">
+          <span>Prefix</span>
+          <input type="text" id="genPrefix" placeholder="e.g. V-" />
+        </label>
+        <label class="field">
+          <span>Profile</span>
+          <select id="genProfile"></select>
+        </label>
+        <label class="field">
+          <span>Time Limit (e.g. 3h, 1d)</span>
+          <input type="text" id="genUptime" placeholder="3h" />
+        </label>
+        <label class="field">
+          <span>Data Limit (MB)</span>
+          <input type="number" id="genDataMb" min="0" placeholder="0 = unlimited" />
+        </label>
+        <label class="field">
+          <span>Comment / Batch</span>
+          <input type="text" id="genComment" placeholder="auto vc-YYYYMMDD" />
+        </label>
+      </div>
+      <div id="hsGenError" class="form-error hidden"></div>
+      <div id="genResultBox" class="gen-result hidden">
+        <div class="section-head">
+          <strong id="genResultTitle">Generated Vouchers</strong>
+          <button type="button" class="btn btn-secondary btn-sm" id="copyVouchersCsvBtn">Copy CSV</button>
+        </div>
+        <textarea id="genResultCsv" rows="5" readonly></textarea>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close="hsGenModal">Close</button>
+        <button type="submit" class="btn btn-primary" id="genSubmitBtn">Generate</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Add Profile Dialog -->
+  <dialog id="hsProfileModal" class="modal">
+    <form id="hsProfileForm" class="modal-card modal-sm" method="dialog">
+      <div class="modal-header">
+        <h3 data-i18n="modal_add_profile">Add User Profile</h3>
+        <button type="button" class="icon-btn" data-close="hsProfileModal" aria-label="Close">×</button>
+      </div>
+      <div class="stack-md">
+        <label class="field">
+          <span>Profile Name *</span>
+          <input type="text" id="profName" placeholder="2Mbps-1Day" required />
+        </label>
+        <label class="field">
+          <span>Shared Users</span>
+          <input type="number" id="profShared" value="1" min="1" />
+        </label>
+        <label class="field">
+          <span>Rate Limit (rx/tx)</span>
+          <input type="text" id="profRate" placeholder="2M/2M" />
+        </label>
+        <label class="field">
+          <span>Address Pool</span>
+          <input type="text" id="profPool" placeholder="none" />
+        </label>
+        <label class="field">
+          <span>Session Timeout</span>
+          <input type="text" id="profTimeout" placeholder="1d" />
+        </label>
+      </div>
+      <div id="hsProfileError" class="form-error hidden"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close="hsProfileModal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Create Profile</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Add IP Binding Dialog -->
+  <dialog id="hsBindModal" class="modal">
+    <form id="hsBindForm" class="modal-card modal-sm" method="dialog">
+      <div class="modal-header">
+        <h3 data-i18n="modal_add_binding">Add IP Binding</h3>
+        <button type="button" class="icon-btn" data-close="hsBindModal" aria-label="Close">×</button>
+      </div>
+      <div class="stack-md">
+        <label class="field">
+          <span>MAC Address</span>
+          <input type="text" id="bindMac" placeholder="AA:BB:CC:DD:EE:FF" />
+        </label>
+        <label class="field">
+          <span>IP Address</span>
+          <input type="text" id="bindAddr" placeholder="10.0.0.50" />
+        </label>
+        <label class="field">
+          <span>To Address</span>
+          <input type="text" id="bindToAddr" placeholder="Optional" />
+        </label>
+        <label class="field">
+          <span>Server</span>
+          <select id="bindServer"></select>
+        </label>
+        <label class="field">
+          <span>Type</span>
+          <select id="bindType">
+            <option value="bypassed">bypassed</option>
+            <option value="regular">regular</option>
+            <option value="blocked">blocked</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Comment</span>
+          <input type="text" id="bindComment" placeholder="e.g. CCTV / Printer" />
+        </label>
+      </div>
+      <div id="hsBindError" class="form-error hidden"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close="hsBindModal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Create Binding</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Add / Edit Router Dialog -->
+  <dialog id="sessionModal" class="modal">
+    <form id="sessionForm" class="modal-card" method="dialog">
+      <div class="modal-header">
+        <h3 id="sessionModalTitle" data-i18n="modal_add_session">Add Router Session</h3>
+        <button type="button" class="icon-btn" id="closeSessionModal" aria-label="Close">×</button>
+      </div>
+      <input type="hidden" id="sessId" />
+      <div class="form-grid">
+        <label class="field">
+          <span>Session Name *</span>
+          <input type="text" id="sessName" placeholder="Warnet-Utama" required />
+        </label>
+        <label class="field">
+          <span>Hotspot Name</span>
+          <input type="text" id="sessHotspotName" placeholder="WiFi Corner" />
+        </label>
+        <label class="field">
+          <span>Router IP / Host *</span>
+          <input type="text" id="sessHost" placeholder="192.168.88.1" required />
+        </label>
+        <label class="field">
+          <span>API Port</span>
+          <input type="number" id="sessPort" value="8728" min="1" max="65535" />
+        </label>
+        <label class="field">
+          <span>API Username *</span>
+          <input type="text" id="sessUsername" placeholder="admin" required />
+        </label>
+        <label class="field">
+          <span>API Password <small id="sessPassHint" class="muted"></small></span>
+          <input type="password" id="sessPassword" placeholder="••••••••" />
+        </label>
+        <label class="field">
+          <span>DNS Name</span>
+          <input type="text" id="sessDnsName" placeholder="hotspot.local" />
+        </label>
+        <label class="field">
+          <span>Currency</span>
+          <input type="text" id="sessCurrency" value="Rp" />
+        </label>
+        <label class="field">
+          <span>Default Interface</span>
+          <input type="text" id="sessIface" value="ether1" />
+        </label>
+        <label class="field">
+          <span>Auto Refresh (sec)</span>
+          <input type="number" id="sessAutoReload" value="15" min="5" max="300" />
+        </label>
+      </div>
+      <label class="checkbox-row">
+        <input type="checkbox" id="sessSsl" />
+        <span>Use API-SSL (default port 8729)</span>
+      </label>
+      <div id="sessionFormError" class="form-error hidden"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" id="cancelSessionModal">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="saveSessionBtn">Save Router</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Change Admin Password Dialog -->
+  <dialog id="passwordModal" class="modal">
+    <form id="passwordForm" class="modal-card modal-sm" method="dialog">
+      <div class="modal-header">
+        <h3 data-i18n="modal_change_pass">Change Admin Password</h3>
+        <button type="button" class="icon-btn" id="closePasswordModal" aria-label="Close">×</button>
+      </div>
+      <div class="stack-md">
+        <label class="field">
+          <span>Current Password</span>
+          <input type="password" id="curPass" required />
+        </label>
+        <label class="field">
+          <span>New Password (min 6 chars)</span>
+          <input type="password" id="newPass" minlength="6" required />
+        </label>
+      </div>
+      <div id="passwordFormError" class="form-error hidden"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" id="cancelPasswordModal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Update Password</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Quick Print Preset Dialog -->
+  <dialog id="qpModal" class="modal">
+    <form id="qpForm" class="modal-card" method="dialog">
+      <div class="modal-header">
+        <h3 data-i18n="modal_add_preset">Add Quick Print Preset</h3>
+        <button type="button" class="icon-btn" data-close="qpModal" aria-label="Close">×</button>
+      </div>
+      <div class="form-grid">
+        <label class="field">
+          <span>Package Name *</span>
+          <input type="text" id="qpPkgName" placeholder="Paket 3 Jam - 2K" required />
+        </label>
+        <label class="field">
+          <span>Profile *</span>
+          <input type="text" id="qpProfile" placeholder="3h-2k" required />
+        </label>
+        <label class="field">
+          <span>Qty per Click (1–50)</span>
+          <input type="number" id="qpQty" value="1" min="1" max="50" />
+        </label>
+        <label class="field">
+          <span>Mode</span>
+          <select id="qpMode">
+            <option value="vc">Username = Password</option>
+            <option value="up">Username != Password</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Time Limit</span>
+          <input type="text" id="qpUptime" placeholder="3h" />
+        </label>
+        <label class="field">
+          <span>Validity</span>
+          <input type="text" id="qpValidity" placeholder="1d" />
+        </label>
+        <label class="field">
+          <span>Price</span>
+          <input type="number" id="qpPrice" value="0" min="0" />
+        </label>
+        <label class="field">
+          <span>Selling Price</span>
+          <input type="number" id="qpSellPrice" value="0" min="0" />
+        </label>
+        <label class="field">
+          <span>Prefix</span>
+          <input type="text" id="qpPrefix" placeholder="QP-" />
+        </label>
+        <label class="field">
+          <span>Comment</span>
+          <input type="text" id="qpComment" placeholder="optional" />
+        </label>
+      </div>
+      <div id="qpError" class="form-error hidden"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close="qpModal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Preset</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="/js/lucide.min.js"></script>
+  <script src="/js/qrious.min.js"></script>
+  <script src="/i18n.js"></script>
+  <script src="/app.js"></script>
+  <script src="/hotspot.js"></script>
+  <script src="/stage3.js"></script>
+  <script src="/stage4.js"></script>
+</body>
+</html>
