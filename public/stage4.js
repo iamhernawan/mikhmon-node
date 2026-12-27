@@ -41,7 +41,11 @@
   }
 
   function downloadCsv(filename, headers, rows) {
-    const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const esc = (v) => {
+      const raw = String(v ?? '');
+      const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+      return `"${safe.replace(/"/g, '""')}"`;
+    };
     const lines = [headers.map(esc).join(',')];
     for (const r of rows) {
       lines.push(r.map(esc).join(','));

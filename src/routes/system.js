@@ -183,11 +183,15 @@ router.post('/export-config', async (req, res) => {
   const session = getSession(req, res);
   if (!session) return;
   const name = sanitizeBackupName(req.body?.name, 'export');
+  const allowInsecureEnv =
+    process.env.ROUTEROS_ALLOW_INSECURE_TLS === '1' ||
+    process.env.ROUTEROS_ALLOW_INSECURE_TLS === 'true';
   const client = new RouterOSClient({
     host: session.host,
     port: session.port,
     ssl: session.ssl,
     timeout: 15000,
+    rejectUnauthorized: !allowInsecureEnv && !session.insecureTls,
   });
   try {
     await client.connect(session.username, decryptSecret(session.passwordEnc));
@@ -207,12 +211,12 @@ router.delete('/backups/:fid', (req, res) =>
   })
 );
 
-// --- Ping Test (matches mikhmon asli status/ping-test.php) ---
+// --- Ping Test (locked to configured session host/port to prevent SSRF/port probing) ---
 router.post('/ping-test', (req, res) => {
   const session = getSession(req, res);
   if (!session) return;
-  const host = String(req.body?.host || session.host).trim();
-  const port = Number(req.body?.port || session.port) || 8728;
+  const host = String(session.host || '').trim();
+  const port = Number(session.port) || 8728;
   const start = Date.now();
   const socket = net.connect({ host, port });
   let done = false;

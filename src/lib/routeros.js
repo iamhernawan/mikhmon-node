@@ -2,16 +2,19 @@ import net from 'node:net';
 import tls from 'node:tls';
 import crypto from 'node:crypto';
 
+const MAX_BUFFER_BYTES = 16 * 1024 * 1024; // 16 MiB safety cap
+
 /**
  * Minimal, zero-dependency MikroTik RouterOS API client (TCP 8728 / TLS 8729).
  * Supports both RouterOS v6.43+/v7 plain login and legacy MD5 challenge login.
  */
 export class RouterOSClient {
-  constructor({ host, port = 8728, ssl = false, timeout = 5000 }) {
+  constructor({ host, port = 8728, ssl = false, timeout = 5000, rejectUnauthorized = true }) {
     this.host = host;
     this.port = Number(port) || (ssl ? 8729 : 8728);
     this.ssl = Boolean(ssl);
     this.timeout = timeout;
+    this.rejectUnauthorized = Boolean(rejectUnauthorized);
     this.socket = null;
     this.buffer = Buffer.alloc(0);
     this.waiters = [];
@@ -159,7 +162,8 @@ export class RouterOSClient {
         ? tls.connect({
             host: this.host,
             port: this.port,
-            rejectUnauthorized: false,
+            minVersion: 'TLSv1.2',
+            rejectUnauthorized: this.rejectUnauthorized,
           })
         : net.connect({ host: this.host, port: this.port });
 
@@ -170,6 +174,11 @@ export class RouterOSClient {
         this.socket = socket;
 
         socket.on('data', (chunk) => {
+          if (this.buffer.length + chunk.length > MAX_BUFFER_BYTES) {
+            this.failAllWaiters(new Error('RouterOS response exceeded maximum buffer size'));
+            this.close();
+            return;
+          }
           this.buffer = Buffer.concat([this.buffer, chunk]);
           this.tryDrain();
         });
@@ -285,11 +294,15 @@ export class RouterOSClient {
 }
 
 export async function withRouterOS(sessionConfig, password, fn) {
+  const allowInsecureEnv =
+    process.env.ROUTEROS_ALLOW_INSECURE_TLS === '1' ||
+    process.env.ROUTEROS_ALLOW_INSECURE_TLS === 'true';
   const client = new RouterOSClient({
     host: sessionConfig.host,
     port: sessionConfig.port,
     ssl: sessionConfig.ssl,
     timeout: 5000,
+    rejectUnauthorized: !allowInsecureEnv && !sessionConfig.insecureTls,
   });
   try {
     await client.connect(sessionConfig.username, password);

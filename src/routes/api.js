@@ -5,8 +5,8 @@ import { Router } from 'express';
 import {
   readStore,
   writeStore,
-  verifyPassword,
-  hashPassword,
+  verifyPasswordAsync,
+  hashPasswordAsync,
   encryptSecret,
   decryptSecret,
   sanitizeSession,
@@ -15,8 +15,10 @@ import {
 import {
   createAuthSession,
   destroyAuthSession,
+  revokeOtherSessions,
   getAuthSession,
   requireAuth,
+  createRateLimiter,
 } from '../middleware/auth.js';
 import { withRouterOS } from '../lib/routeros.js';
 import { currentRosKeys, normalizeScriptDateMeta } from '../lib/ros-date.js';
@@ -61,21 +63,59 @@ router.get('/health', (_req, res) => {
   });
 });
 
+function hasValidImageMagicBytes(buf, mime) {
+  if (!Buffer.isBuffer(buf) || buf.length < 12) return false;
+  if (mime === 'image/png') {
+    return (
+      buf[0] === 0x89 &&
+      buf[1] === 0x50 &&
+      buf[2] === 0x4e &&
+      buf[3] === 0x47 &&
+      buf[4] === 0x0d &&
+      buf[5] === 0x0a &&
+      buf[6] === 0x1a &&
+      buf[7] === 0x0a
+    );
+  }
+  if (mime === 'image/jpeg') {
+    return buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+  }
+  if (mime === 'image/webp') {
+    return (
+      buf.subarray(0, 4).toString('ascii') === 'RIFF' &&
+      buf.subarray(8, 12).toString('ascii') === 'WEBP'
+    );
+  }
+  return false;
+}
+
+const loginLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  message: 'Too many login attempts. Please try again later.',
+});
+
+const passwordChangeLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  message: 'Too many password change attempts. Please try again later.',
+});
+
 // --- Auth ---
-router.post('/auth/login', (req, res) => {
+router.post('/auth/login', loginLimiter, async (req, res) => {
   const { username, password } = req.body || {};
-  if (!username || !password) {
+  if (!username || !password || typeof username !== 'string' || typeof password !== 'string') {
     return res.status(400).json({ error: 'Username and password are required' });
   }
 
   const store = readStore();
   const validUser = username === store.admin.username;
-  const validPass = verifyPassword(password, store.admin.passwordHash);
+  const validPass = await verifyPasswordAsync(password, store.admin.passwordHash);
   if (!validUser || !validPass) {
     return res.status(401).json({ error: 'Invalid username or password' });
   }
 
-  createAuthSession(res, store.admin.username);
+  createAuthSession(res, store.admin.username, req);
   return res.json({ user: { username: store.admin.username } });
 });
 
@@ -92,7 +132,7 @@ router.get('/auth/me', (req, res) => {
   return res.json({ user: { username: session.username } });
 });
 
-router.post('/auth/password', requireAuth, (req, res) => {
+router.post('/auth/password', requireAuth, passwordChangeLimiter, async (req, res) => {
   const { currentPassword, newPassword } = req.body || {};
   if (!currentPassword || !newPassword || String(newPassword).length < 6) {
     return res
@@ -100,11 +140,13 @@ router.post('/auth/password', requireAuth, (req, res) => {
       .json({ error: 'Current password and new password (min 6 chars) are required' });
   }
   const store = readStore();
-  if (!verifyPassword(currentPassword, store.admin.passwordHash)) {
+  const validCurrent = await verifyPasswordAsync(String(currentPassword), store.admin.passwordHash);
+  if (!validCurrent) {
     return res.status(401).json({ error: 'Current password is incorrect' });
   }
-  store.admin.passwordHash = hashPassword(String(newPassword));
+  store.admin.passwordHash = await hashPasswordAsync(String(newPassword));
   writeStore(store);
+  revokeOtherSessions(req);
   return res.json({ ok: true });
 });
 
@@ -223,17 +265,22 @@ router.post('/sessions/:id/logo', requireAuth, (req, res) => {
   if (!m) {
     return res.status(400).json({ error: 'Only PNG, JPEG, or WebP images are allowed' });
   }
-  const ext = ALLOWED_LOGO_TYPES[m[1]];
+  const mime = m[1];
+  const ext = ALLOWED_LOGO_TYPES[mime];
   const buf = Buffer.from(m[2], 'base64');
   if (buf.length > 400 * 1024) {
     return res.status(400).json({ error: 'Logo size must be 400 KB or smaller' });
+  }
+  if (!hasValidImageMagicBytes(buf, mime)) {
+    return res.status(400).json({ error: 'Invalid image file signature' });
   }
   fs.mkdirSync(LOGO_DIR, { recursive: true });
   const prev = findLogoFile(req.params.id);
   if (prev) fs.unlinkSync(prev.path);
   const safeId = path.basename(req.params.id).replace(/[^a-zA-Z0-9_-]/g, '');
-  fs.writeFileSync(path.join(LOGO_DIR, `${safeId}.${ext}`), buf);
-  res.json({ ok: true, hasLogo: true, dataUrl });
+  fs.writeFileSync(path.join(LOGO_DIR, `${safeId}.${ext}`), buf, { mode: 0o600 });
+  const normalizedDataUrl = `data:${mime};base64,${buf.toString('base64')}`;
+  res.json({ ok: true, hasLogo: true, dataUrl: normalizedDataUrl });
 });
 
 router.delete('/sessions/:id/logo', requireAuth, (req, res) => {

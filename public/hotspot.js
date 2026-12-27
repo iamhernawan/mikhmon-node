@@ -58,7 +58,11 @@
       $('btnPrintFromUsers').onclick = () => switchView('vouchers');
       $('btnExportUsers').onclick = () => {
         if (!hs.rows.length) return toast(i18n.t('toast_no_users_export'), 'err');
-        const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+        const esc = (v) => {
+          const raw = String(v ?? '');
+          const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+          return `"${safe.replace(/"/g, '""')}"`;
+        };
         const lines = [['name', 'password', 'profile', 'server', 'uptime', 'limitUptime', 'comment'].join(',')];
         for (const u of hs.rows) {
           lines.push([u.name, u.password, u.profile, u.server, u.uptime, u.limitUptime, u.comment].map(esc).join(','));

@@ -30,15 +30,41 @@ export function hashPassword(password) {
   return `${salt}:${derived}`;
 }
 
+export function hashPasswordAsync(password) {
+  return new Promise((resolve, reject) => {
+    const salt = crypto.randomBytes(16).toString('hex');
+    crypto.scrypt(String(password), salt, 64, (err, derived) => {
+      if (err) return reject(err);
+      return resolve(`${salt}:${derived.toString('hex')}`);
+    });
+  });
+}
+
 export function verifyPassword(password, storedHash) {
   if (!storedHash || typeof storedHash !== 'string' || !storedHash.includes(':')) {
     return false;
   }
   const [salt, keyHex] = storedHash.split(':');
+  if (!salt || !keyHex || !/^[0-9a-f]+$/i.test(keyHex)) return false;
   const keyBuf = Buffer.from(keyHex, 'hex');
   const derived = crypto.scryptSync(password, salt, 64);
   if (keyBuf.length !== derived.length) return false;
   return crypto.timingSafeEqual(keyBuf, derived);
+}
+
+export function verifyPasswordAsync(password, storedHash) {
+  return new Promise((resolve) => {
+    if (!storedHash || typeof storedHash !== 'string' || !storedHash.includes(':')) {
+      return resolve(false);
+    }
+    const [salt, keyHex] = storedHash.split(':');
+    if (!salt || !keyHex || !/^[0-9a-f]+$/i.test(keyHex)) return resolve(false);
+    const keyBuf = Buffer.from(keyHex, 'hex');
+    crypto.scrypt(String(password), salt, 64, (err, derived) => {
+      if (err || keyBuf.length !== derived.length) return resolve(false);
+      return resolve(crypto.timingSafeEqual(keyBuf, derived));
+    });
+  });
 }
 
 export function encryptSecret(plain) {
@@ -91,9 +117,15 @@ export function readStore() {
 export function writeStore(store) {
   ensureDataDir();
   store.updatedAt = new Date().toISOString();
-  const tmpPath = `${STORE_PATH}.tmp`;
-  fs.writeFileSync(tmpPath, JSON.stringify(store, null, 2), 'utf8');
+  const nonce = crypto.randomBytes(6).toString('hex');
+  const tmpPath = `${STORE_PATH}.${process.pid}.${nonce}.tmp`;
+  fs.writeFileSync(tmpPath, JSON.stringify(store, null, 2), { encoding: 'utf8', mode: 0o600 });
   fs.renameSync(tmpPath, STORE_PATH);
+  try {
+    fs.chmodSync(STORE_PATH, 0o600);
+  } catch {
+    // Ignore on filesystems that do not support POSIX chmod
+  }
 }
 
 export function sanitizeSession(session) {

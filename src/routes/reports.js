@@ -106,11 +106,17 @@ router.delete('/selling/:rid', (req, res) =>
   })
 );
 
-// --- Bulk Delete Sales Records (by day, month, or all) from MikroTik ---
+// --- Bulk Delete Sales Records (by day, month, or explicit all=1) from MikroTik ---
 router.delete('/selling-bulk', (req, res) => {
   const day = String(req.query.day || '').trim();
   const month = String(req.query.month || '').trim().toLowerCase();
-  const all = req.query.all === '1' || (!day && !month);
+  const all = req.query.all === '1';
+
+  if (!all && !day && !month) {
+    return res.status(400).json({
+      error: 'Specify day, month, or explicit all=1 to delete sales records',
+    });
+  }
 
   return runRouter(req, res, async (api) => {
     const rows = await fetchMikhmonScripts(api);
