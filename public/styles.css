@@ -1425,64 +1425,64 @@ body {
 }
 
 .content {
-  padding: 18px 22px;
+  padding: 14px 18px;
 }
 
 .page-header {
-  margin-bottom: 14px;
-  gap: 10px;
+  margin-bottom: 10px;
+  gap: 8px;
 }
 
 .page-header h2 {
-  font-size: 1.22rem;
+  font-size: 1.16rem;
 }
 
 .subtitle {
-  font-size: 0.8rem;
-  margin-top: 2px;
+  font-size: 0.78rem;
+  margin-top: 1px;
 }
 
 .card {
-  padding: 14px 16px;
-  border-radius: 12px;
-}
-
-.dash-info-card {
-  padding: 12px 14px;
-  gap: 12px;
-}
-
-.dash-info-icon {
-  width: 38px;
-  height: 38px;
+  padding: 11px 13px;
   border-radius: 10px;
 }
 
+.dash-info-card {
+  padding: 9px 12px;
+  gap: 10px;
+}
+
+.dash-info-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+}
+
 .dash-info-icon svg {
-  width: 18px;
-  height: 18px;
+  width: 17px;
+  height: 17px;
 }
 
 .dash-info-val {
-  font-size: 0.88rem;
+  font-size: 0.85rem;
 }
 
 .dash-info-sub,
 .dash-info-label {
-  font-size: 0.78rem;
+  font-size: 0.76rem;
 }
 
 .dash-panel {
-  padding: 12px 14px;
+  padding: 10px 12px;
 }
 
 .dash-panel-head {
-  padding-bottom: 8px;
-  margin-bottom: 10px;
+  padding-bottom: 6px;
+  margin-bottom: 8px;
 }
 
 .dash-panel-head h3 {
-  font-size: 0.88rem;
+  font-size: 0.85rem;
 }
 
 .dash-panel-head svg {
@@ -1491,46 +1491,46 @@ body {
 }
 
 .dash-tile {
-  padding: 12px;
-  gap: 4px;
-  border-radius: 9px;
-}
-
-.tile-num {
-  font-size: 1.12rem;
-}
-
-.tile-num small {
-  font-size: 0.74rem;
-}
-
-.tile-label {
-  font-size: 0.75rem;
-}
-
-.kpi-value {
-  font-size: 1.45rem;
-}
-
-.btn {
-  padding: 6px 11px;
-  font-size: 0.8rem;
+  padding: 10px;
+  gap: 3px;
   border-radius: 8px;
 }
 
+.tile-num {
+  font-size: 1.06rem;
+}
+
+.tile-num small {
+  font-size: 0.72rem;
+}
+
+.tile-label {
+  font-size: 0.74rem;
+}
+
+.kpi-value {
+  font-size: 1.35rem;
+}
+
+.btn {
+  padding: 5px 10px;
+  font-size: 0.79rem;
+  border-radius: 7px;
+}
+
 .btn-sm {
-  padding: 4px 9px;
-  font-size: 0.75rem;
+  padding: 3px 8px;
+  font-size: 0.74rem;
 }
 
 .tab {
-  padding: 5px 11px;
-  font-size: 0.78rem;
+  padding: 4px 10px;
+  font-size: 0.76rem;
 }
 
 .tabs {
-  gap: 6px;
-  margin-bottom: 12px;
+  gap: 5px;
+  margin-bottom: 10px;
 }
 
 input[type="text"],
@@ -1539,17 +1539,17 @@ input[type="number"],
 input[type="search"],
 select,
 textarea {
-  padding: 6px 10px;
-  font-size: 0.82rem;
-  border-radius: 8px;
+  padding: 5px 9px;
+  font-size: 0.8rem;
+  border-radius: 7px;
 }
 
 table {
-  font-size: 0.8rem;
+  font-size: 0.78rem;
 }
 
 th, td {
-  padding: 7px 10px;
+  padding: 5px 8px;
 }
 
 .lang-btn {

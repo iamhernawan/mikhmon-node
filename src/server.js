@@ -1,5 +1,6 @@
 import express from 'express';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import apiRouter from './routes/api.js';
 import { readStore } from './config/store.js';
@@ -56,11 +57,54 @@ app.use('/api', (req, res, next) => {
   return next();
 });
 
+// Lightweight built-in gzip compression for compressible responses >= 1 KB
+const COMPRESSIBLE_RE = /^(text\/|application\/(json|javascript|xml)|image\/svg\+xml)/i;
+app.use((req, res, next) => {
+  const acceptEncoding = String(req.headers['accept-encoding'] || '');
+  if (!acceptEncoding.includes('gzip')) return next();
+
+  const origSend = res.send.bind(res);
+  res.send = (body) => {
+    const contentType = String(res.getHeader('Content-Type') || '');
+    if (res.headersSent || res.getHeader('Content-Encoding') || !COMPRESSIBLE_RE.test(contentType)) {
+      return origSend(body);
+    }
+    const buf = Buffer.isBuffer(body)
+      ? body
+      : typeof body === 'string'
+      ? Buffer.from(body, 'utf8')
+      : null;
+    if (!buf || buf.length < 1024) {
+      return origSend(body);
+    }
+    zlib.gzip(buf, { level: 6 }, (err, compressed) => {
+      if (err) return origSend(body);
+      res.setHeader('Content-Encoding', 'gzip');
+      res.setHeader('Vary', 'Accept-Encoding');
+      res.removeHeader('Content-Length');
+      return origSend(compressed);
+    });
+    return res;
+  };
+  next();
+});
+
 // REST API
 app.use('/api', apiRouter);
 
 // Static frontend assets (includes /server.html health-check compatibility)
-app.use(express.static(PUBLIC_DIR));
+app.use(
+  express.static(PUBLIC_DIR, {
+    etag: true,
+    setHeaders(res, filePath) {
+      if (filePath.endsWith('.html')) {
+        res.setHeader('Cache-Control', 'no-cache');
+      } else if (/\.(js|css|svg|png|jpe?g|webp|woff2?)$/i.test(filePath)) {
+        res.setHeader('Cache-Control', 'public, max-age=3600, must-revalidate');
+      }
+    },
+  })
+);
 
 // SPA fallback for non-API routes
 app.use((req, res) => {

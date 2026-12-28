@@ -1,32 +1,11 @@
 import { Router } from 'express';
-import crypto from 'node:crypto';
 import { readStore, writeStore, decryptSecret, createSessionId } from '../config/store.js';
 import { requireAuth } from '../middleware/auth.js';
 import { withRouterOS } from '../lib/routeros.js';
+import { CHARSETS, randomCode, toBytes } from '../lib/route-helpers.js';
 
 const router = Router({ mergeParams: true });
 router.use(requireAuth);
-
-const CHARSETS = {
-  num: '0123456789',
-  lower: 'abcdefghjkmnpqrstuvwxyz',
-  upper: 'ABCDEFGHJKLMNPQRSTUVWXYZ',
-  alnum: 'abcdefghjkmnpqrstuvwxyz23456789',
-};
-
-function randomCode(length, charsetKey = 'alnum') {
-  const chars = CHARSETS[charsetKey] || CHARSETS.alnum;
-  const bytes = crypto.randomBytes(length);
-  let out = '';
-  for (let i = 0; i < length; i++) out += chars[bytes[i] % chars.length];
-  return out;
-}
-
-function toBytes(limitMb) {
-  const n = Number(limitMb);
-  if (!Number.isFinite(n) || n <= 0) return '';
-  return String(Math.round(n * 1024 * 1024));
-}
 
 function getSessionIdx(store, id) {
   return store.sessions.findIndex((s) => s.id === id);

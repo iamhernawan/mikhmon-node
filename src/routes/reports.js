@@ -1,7 +1,6 @@
 import { Router } from 'express';
-import { readStore, decryptSecret } from '../config/store.js';
 import { requireAuth } from '../middleware/auth.js';
-import { withRouterOS } from '../lib/routeros.js';
+import { getSession, runRouter } from '../lib/route-helpers.js';
 import {
   MONTHS,
   MONTH_ORDER,
@@ -11,28 +10,6 @@ import {
 
 const router = Router({ mergeParams: true });
 router.use(requireAuth);
-
-function getSession(req, res) {
-  const store = readStore();
-  const session = store.sessions.find((s) => s.id === req.params.id);
-  if (!session) {
-    res.status(404).json({ error: 'Session not found' });
-    return null;
-  }
-  return session;
-}
-
-async function runRouter(req, res, fn) {
-  const session = getSession(req, res);
-  if (!session) return;
-  try {
-    const password = decryptSecret(session.passwordEnc);
-    const result = await withRouterOS(session, password, fn);
-    res.json(result);
-  } catch (err) {
-    res.status(502).json({ error: err.message || 'RouterOS API request failed' });
-  }
-}
 
 function matchesQueryFilter(row, entry, query) {
   const meta = normalizeScriptDateMeta(row, entry.date);
