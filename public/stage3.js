@@ -46,7 +46,7 @@
         $('pppProfileModal').showModal();
       };
     } else {
-      actions.innerHTML = '';
+      actions.replaceChildren();
     }
   }
 

@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="MIKHMON Node — Modern MikroTik Hotspot & PPPoE Management Console built with Node.js and Express." />
   <title>MIKHMON Node — Modern RouterOS Console</title>
   <link rel="stylesheet" href="/styles.css" />
 </head>
@@ -263,7 +264,7 @@
                   <i data-lucide="activity"></i>
                   <h3 data-i18n="dash_traffic">Traffic</h3>
                 </div>
-                <select id="dashTrafficIface" class="select-input dash-iface-select"></select>
+                <select id="dashTrafficIface" class="select-input dash-iface-select" aria-label="Traffic interface"></select>
               </div>
               <div class="dash-traffic-title">Interface <span id="dashTrafficIfaceName">ether1</span></div>
               <div class="chart-box dash-chart-box">
@@ -288,7 +289,7 @@
                 <i data-lucide="scroll-text"></i>
                 <h3 data-i18n="dash_hotspot_log">Hotspot Log</h3>
               </div>
-              <input type="search" id="logFilterInput" class="search-input" style="max-width:130px" placeholder="Filter..." data-i18n-placeholder="filter_logs" />
+              <input type="search" id="logFilterInput" class="search-input" style="max-width:130px" placeholder="Filter..." aria-label="Filter hotspot logs" data-i18n-placeholder="filter_logs" />
             </div>
             <div class="table-wrap dash-log-wrap">
               <table>
@@ -456,7 +457,7 @@
           </div>
           <div class="toolbar-left" style="margin-bottom:14px;">
             <input type="text" id="backupNameInput" class="search-input" style="max-width:240px;" placeholder="Nama file (opsional)" data-i18n-placeholder="backup_name_ph" />
-            <input type="password" id="backupPassInput" class="search-input" style="max-width:200px;" placeholder="Password backup (opsional)" data-i18n-placeholder="backup_pass_ph" />
+            <input type="password" id="backupPassInput" class="search-input" style="max-width:200px;" placeholder="Password backup (opsional)" autocomplete="new-password" aria-label="Backup password" data-i18n-placeholder="backup_pass_ph" />
             <button class="btn btn-primary btn-sm" id="btnCreateBackup" data-i18n="btn_create_backup">Buat Backup (.backup)</button>
             <button class="btn btn-secondary btn-sm" id="btnExportRsc" data-i18n="btn_export_rsc">Ekspor Config (.rsc)</button>
           </div>
@@ -1028,11 +1029,11 @@
       <div class="stack-md">
         <label class="field">
           <span>Current Password</span>
-          <input type="password" id="curPass" required />
+          <input type="password" id="curPass" autocomplete="current-password" required />
         </label>
         <label class="field">
           <span>New Password (min 6 chars)</span>
-          <input type="password" id="newPass" minlength="6" required />
+          <input type="password" id="newPass" minlength="6" autocomplete="new-password" required />
         </label>
       </div>
       <div id="passwordFormError" class="form-error hidden"></div>
@@ -1103,12 +1104,12 @@
     </form>
   </dialog>
 
-  <script src="/js/lucide.min.js"></script>
-  <script src="/js/qrious.min.js"></script>
-  <script src="/i18n.js"></script>
-  <script src="/app.js"></script>
-  <script src="/hotspot.js"></script>
-  <script src="/stage3.js"></script>
-  <script src="/stage4.js"></script>
+  <script src="/js/lucide.min.js" defer></script>
+  <script src="/js/qrious.min.js" defer></script>
+  <script src="/i18n.js" defer></script>
+  <script src="/app.js" defer></script>
+  <script src="/hotspot.js" defer></script>
+  <script src="/stage3.js" defer></script>
+  <script src="/stage4.js" defer></script>
 </body>
 </html>

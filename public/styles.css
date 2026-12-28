@@ -738,8 +738,8 @@ code {
 }
 
 .badge-ok {
-  background: rgba(52, 211, 153, 0.16);
-  color: var(--success);
+  background: rgba(16, 185, 129, 0.14);
+  color: #065f46;
 }
 
 .badge-err {
@@ -897,7 +897,7 @@ input:focus {
 .btn-danger {
   background: rgba(248, 113, 113, 0.12);
   border-color: rgba(248, 113, 113, 0.35);
-  color: var(--danger);
+  color: #991b1b;
 }
 
 .btn-danger:hover {
@@ -1219,7 +1219,7 @@ textarea:focus {
 
 .nav-item.active {
   background: rgba(232, 93, 104, 0.12);
-  color: var(--primary);
+  color: #b82936;
 }
 
 .nav-item:hover:not(:disabled) {
@@ -1228,7 +1228,7 @@ textarea:focus {
 }
 
 .lang-btn.active {
-  background: var(--primary);
+  background: #b82936;
   color: #ffffff;
 }
 
@@ -1657,4 +1657,13 @@ th, td {
 .credit-line a:hover,
 .sidebar-credit a:hover {
   text-decoration: underline;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

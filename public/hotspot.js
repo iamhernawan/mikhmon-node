@@ -127,7 +127,7 @@
         $('hsBindModal').showModal();
       };
     } else {
-      actions.innerHTML = '';
+      actions.replaceChildren();
     }
   }
 

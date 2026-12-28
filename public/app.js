@@ -136,7 +136,7 @@ function renderSessions() {
   const empty = $('sessionsEmpty');
 
   if (state.sessions.length === 0) {
-    grid.innerHTML = '';
+    grid.replaceChildren();
     empty.classList.remove('hidden');
     return;
   }
