@@ -57,11 +57,13 @@ Berdasarkan [MIKHMON](https://laksa19.github.io/) karya **Laksamadi Guko** (lise
 ### 1. Komputer Lokal (Windows / Linux / macOS)
 **Prasyarat:** Node.js 18+ (disarankan Node.js 20/22/24).
 
-```powershell
-cd c:\Users\Iwan\Documents\mikhmon\mikhmon-node
-npm install
-npm start
-```
+- **Windows (cara cepat):** double-click **`start-mikhmon.bat`** (lihat panduan lengkap di [HOWTO.md](HOWTO.md)).
+- **Manual:**
+  ```powershell
+  cd c:\Users\Iwan\Documents\mikhmon\mikhmon-node
+  npm install
+  npm start
+  ```
 
 Buka di browser: **http://127.0.0.1:3000**
 
