@@ -625,6 +625,16 @@ $('passwordForm').addEventListener('submit', async (e) => {
   if (typeof window.lucide?.createIcons === 'function') {
     window.lucide.createIcons();
   }
+  fetch('/api/health')
+    .then((r) => (r.ok ? r.json() : null))
+    .then((data) => {
+      const el = $('loginUpdatedAt');
+      if (el && data?.updatedAtWib) {
+        el.textContent = `Updated ${data.updatedAtWib}`;
+        el.classList.remove('hidden');
+      }
+    })
+    .catch(() => {});
   try {
     const res = await api('/auth/me');
     showApp(res.user);

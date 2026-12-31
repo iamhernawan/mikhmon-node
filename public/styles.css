@@ -1680,6 +1680,15 @@ th, td {
   text-decoration: underline;
 }
 
+.build-updated {
+  margin: 6px 0 0;
+  font-size: 0.68rem;
+  color: var(--muted);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

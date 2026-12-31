@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { Router } from 'express';
 import {
@@ -53,12 +54,45 @@ router.use('/sessions/:id/system', systemRouter);
 router.use('/sessions/:id/reports', reportsRouter);
 router.use('/sessions/:id/quick-print', quickPrintRouter);
 
+const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function formatWibTimestamp(date) {
+  const wib = new Date(date.getTime() + 7 * 60 * 60 * 1000);
+  const dd = String(wib.getUTCDate()).padStart(2, '0');
+  const mmm = MONTHS_SHORT[wib.getUTCMonth()];
+  const yyyy = wib.getUTCFullYear();
+  const hh = String(wib.getUTCHours()).padStart(2, '0');
+  const mm = String(wib.getUTCMinutes()).padStart(2, '0');
+  const ss = String(wib.getUTCSeconds()).padStart(2, '0');
+  return `${dd} ${mmm} ${yyyy} ${hh}:${mm}:${ss} WIB`;
+}
+
+function getUpdatedAtWib() {
+  try {
+    const out = execFileSync('git', ['log', '-1', '--format=%ct'], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+      timeout: 2000,
+    }).trim();
+    const sec = Number(out);
+    if (Number.isFinite(sec) && sec > 0) {
+      return formatWibTimestamp(new Date(sec * 1000));
+    }
+  } catch {
+    // Fallback when git history or binary is unavailable
+  }
+  return formatWibTimestamp(new Date());
+}
+
+const UPDATED_AT_WIB = getUpdatedAtWib();
+
 // --- Public Health ---
 router.get('/health', (_req, res) => {
   res.json({
     status: 'ok',
     service: 'mikhmon-node',
     version: '1.0.0',
+    updatedAtWib: UPDATED_AT_WIB,
     timestamp: new Date().toISOString(),
   });
 });
