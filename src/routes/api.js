@@ -14,8 +14,10 @@ import {
   createSessionId,
 } from '../config/store.js';
 import {
+  IDLE_TIMEOUT_MS,
   createAuthSession,
   destroyAuthSession,
+  updateSessionUsername,
   revokeOtherSessions,
   getAuthSession,
   requireAuth,
@@ -163,25 +165,51 @@ router.get('/auth/me', (req, res) => {
   if (!session) {
     return res.status(401).json({ error: 'Not authenticated' });
   }
-  return res.json({ user: { username: session.username } });
+  return res.json({
+    user: { username: session.username },
+    idleTimeoutSec: Math.round(IDLE_TIMEOUT_MS / 1000),
+  });
 });
 
 router.post('/auth/password', requireAuth, passwordChangeLimiter, async (req, res) => {
-  const { currentPassword, newPassword } = req.body || {};
-  if (!currentPassword || !newPassword || String(newPassword).length < 6) {
-    return res
-      .status(400)
-      .json({ error: 'Current password and new password (min 6 chars) are required' });
+  const { currentPassword, newUsername, newPassword } = req.body || {};
+  if (!currentPassword) {
+    return res.status(400).json({ error: 'Current password is required' });
   }
+
+  const trimmedUser = newUsername !== undefined ? String(newUsername).trim() : '';
+  const hasNewPassword = newPassword !== undefined && String(newPassword) !== '';
+
+  if (trimmedUser && !/^[a-zA-Z0-9._-]{3,32}$/.test(trimmedUser)) {
+    return res.status(400).json({
+      error: 'New username must be 3-32 chars (letters, numbers, dot, dash, underscore)',
+    });
+  }
+  if (hasNewPassword && String(newPassword).length < 6) {
+    return res.status(400).json({ error: 'New password must be at least 6 characters' });
+  }
+
   const store = readStore();
   const validCurrent = await verifyPasswordAsync(String(currentPassword), store.admin.passwordHash);
   if (!validCurrent) {
     return res.status(401).json({ error: 'Current password is incorrect' });
   }
-  store.admin.passwordHash = await hashPasswordAsync(String(newPassword));
+
+  const usernameChanged = Boolean(trimmedUser && trimmedUser !== store.admin.username);
+  if (!usernameChanged && !hasNewPassword) {
+    return res.status(400).json({ error: 'Provide a new username or a new password' });
+  }
+
+  if (usernameChanged) {
+    store.admin.username = trimmedUser;
+  }
+  if (hasNewPassword) {
+    store.admin.passwordHash = await hashPasswordAsync(String(newPassword));
+  }
   writeStore(store);
+  updateSessionUsername(req, store.admin.username);
   revokeOtherSessions(req);
-  return res.json({ ok: true });
+  return res.json({ ok: true, user: { username: store.admin.username } });
 });
 
 // --- Router Sessions CRUD ---

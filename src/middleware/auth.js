@@ -1,15 +1,16 @@
 import crypto from 'node:crypto';
 
 const COOKIE_NAME = 'mikhmon_sid';
-const SESSION_TTL_MS = 1000 * 60 * 60 * 12; // 12 hours
-const CLEANUP_INTERVAL_MS = 1000 * 60 * 15; // 15 minutes
+export const IDLE_TIMEOUT_MS = 1000 * 60 * 10; // 10 minutes idle timeout
+const SESSION_TTL_MS = 1000 * 60 * 60 * 12; // 12 hours absolute max TTL
+const CLEANUP_INTERVAL_MS = 1000 * 60 * 5; // 5 minutes
 const authSessions = new Map();
 
-// Periodically purge expired sessions to avoid unbounded memory growth
+// Periodically purge expired or idle sessions to avoid unbounded memory growth
 const cleanupTimer = setInterval(() => {
   const now = Date.now();
   for (const [token, session] of authSessions.entries()) {
-    if (now > session.expiresAt) {
+    if (now > session.expiresAt || now - session.lastActivityAt > IDLE_TIMEOUT_MS) {
       authSessions.delete(token);
     }
   }
@@ -45,10 +46,12 @@ function isSecureRequest(req) {
 
 export function createAuthSession(res, username, req = null) {
   const token = crypto.randomBytes(32).toString('hex');
+  const now = Date.now();
   authSessions.set(token, {
     username,
-    createdAt: Date.now(),
-    expiresAt: Date.now() + SESSION_TTL_MS,
+    createdAt: now,
+    lastActivityAt: now,
+    expiresAt: now + SESSION_TTL_MS,
   });
   res.cookie(COOKIE_NAME, token, {
     httpOnly: true,
@@ -58,6 +61,15 @@ export function createAuthSession(res, username, req = null) {
     path: '/',
   });
   return token;
+}
+
+export function updateSessionUsername(req, username) {
+  const token = getSessionToken(req);
+  if (!token) return;
+  const session = authSessions.get(token);
+  if (session) {
+    session.username = username;
+  }
 }
 
 export function destroyAuthSession(req, res) {
@@ -82,18 +94,19 @@ export function getAuthSession(req) {
   if (!token) return null;
   const session = authSessions.get(token);
   if (!session) return null;
-  if (Date.now() > session.expiresAt) {
+  const now = Date.now();
+  if (now > session.expiresAt || now - session.lastActivityAt > IDLE_TIMEOUT_MS) {
     authSessions.delete(token);
     return null;
   }
-  session.expiresAt = Date.now() + SESSION_TTL_MS;
+  session.lastActivityAt = now;
   return session;
 }
 
 export function requireAuth(req, res, next) {
   const session = getAuthSession(req);
   if (!session) {
-    return res.status(401).json({ error: 'Authentication required' });
+    return res.status(401).json({ error: 'Session expired. Please sign in again.', code: 'IDLE_TIMEOUT' });
   }
   req.user = session;
   next();

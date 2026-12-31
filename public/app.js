@@ -103,8 +103,38 @@ function switchView(viewName) {
   }
 }
 
+const IDLE_TIMEOUT_MS = 10 * 60 * 1000; // 10 minutes
+let idleTimer = null;
+let lastIdleResetAt = 0;
+
+function stopIdleTimer() {
+  if (idleTimer) {
+    clearTimeout(idleTimer);
+    idleTimer = null;
+  }
+}
+
+function resetIdleTimer(force = false) {
+  if (!state.user) return;
+  const now = Date.now();
+  if (!force && now - lastIdleResetAt < 5000) return;
+  lastIdleResetAt = now;
+  stopIdleTimer();
+  idleTimer = setTimeout(async () => {
+    if (!state.user) return;
+    await api('/auth/logout', { method: 'POST' }).catch(() => {});
+    showLogin();
+    toast(i18n.t('toast_idle_timeout'), 'err');
+  }, IDLE_TIMEOUT_MS);
+}
+
+['click', 'keydown', 'mousemove', 'scroll', 'touchstart'].forEach((evt) => {
+  window.addEventListener(evt, () => resetIdleTimer(false), { passive: true });
+});
+
 function showLogin() {
   stopDashboardTimer();
+  stopIdleTimer();
   state.user = null;
   $('appShell').classList.add('hidden');
   $('loginView').classList.remove('hidden');
@@ -115,6 +145,7 @@ function showApp(user) {
   $('currentUserLabel').textContent = user.username;
   $('loginView').classList.add('hidden');
   $('appShell').classList.remove('hidden');
+  resetIdleTimer(true);
   switchView('sessions');
   loadSessions();
 }
@@ -596,6 +627,7 @@ document.querySelectorAll('.dash-tile[data-jump]').forEach((tile) => {
 $('openPasswordModalBtn').addEventListener('click', () => {
   $('passwordFormError').classList.add('hidden');
   $('passwordForm').reset();
+  $('newUsername').value = state.user?.username || '';
   $('passwordModal').showModal();
 });
 $('closePasswordModal').addEventListener('click', () => $('passwordModal').close());
@@ -604,14 +636,22 @@ $('cancelPasswordModal').addEventListener('click', () => $('passwordModal').clos
 $('passwordForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   $('passwordFormError').classList.add('hidden');
+  const newUsername = $('newUsername').value.trim();
+  const currentPassword = $('curPass').value;
+  const newPassword = $('newPass').value;
   try {
-    await api('/auth/password', {
+    const res = await api('/auth/password', {
       method: 'POST',
       body: JSON.stringify({
-        currentPassword: $('curPass').value,
-        newPassword: $('newPass').value,
+        newUsername,
+        currentPassword,
+        newPassword,
       }),
     });
+    if (res.user?.username) {
+      state.user = res.user;
+      $('currentUserLabel').textContent = res.user.username;
+    }
     $('passwordModal').close();
     toast(i18n.t('toast_password_updated'));
   } catch (err) {

@@ -103,6 +103,40 @@ function defaultStore() {
   };
 }
 
+function encryptStorePayload(storeObj) {
+  const key = getMasterKey();
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const plain = JSON.stringify(storeObj);
+  const encrypted = Buffer.concat([cipher.update(plain, 'utf8'), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return JSON.stringify(
+    {
+      enc: 'aes-256-gcm',
+      iv: iv.toString('base64'),
+      tag: tag.toString('base64'),
+      data: encrypted.toString('base64'),
+    },
+    null,
+    2
+  );
+}
+
+function decryptStorePayload(envelope) {
+  const key = getMasterKey();
+  const decipher = crypto.createDecipheriv(
+    'aes-256-gcm',
+    key,
+    Buffer.from(envelope.iv, 'base64')
+  );
+  decipher.setAuthTag(Buffer.from(envelope.tag, 'base64'));
+  const decrypted = Buffer.concat([
+    decipher.update(Buffer.from(envelope.data, 'base64')),
+    decipher.final(),
+  ]);
+  return JSON.parse(decrypted.toString('utf8'));
+}
+
 export function readStore() {
   ensureDataDir();
   if (!fs.existsSync(STORE_PATH)) {
@@ -111,7 +145,19 @@ export function readStore() {
     return initial;
   }
   const raw = fs.readFileSync(STORE_PATH, 'utf8');
-  return JSON.parse(raw);
+  const parsed = JSON.parse(raw);
+  if (
+    parsed &&
+    parsed.enc === 'aes-256-gcm' &&
+    typeof parsed.iv === 'string' &&
+    typeof parsed.tag === 'string' &&
+    typeof parsed.data === 'string'
+  ) {
+    return decryptStorePayload(parsed);
+  }
+  // Auto-migrate legacy plaintext store.json to encrypted-at-rest format
+  writeStore(parsed);
+  return parsed;
 }
 
 export function writeStore(store) {
@@ -119,7 +165,8 @@ export function writeStore(store) {
   store.updatedAt = new Date().toISOString();
   const nonce = crypto.randomBytes(6).toString('hex');
   const tmpPath = `${STORE_PATH}.${process.pid}.${nonce}.tmp`;
-  fs.writeFileSync(tmpPath, JSON.stringify(store, null, 2), { encoding: 'utf8', mode: 0o600 });
+  const serialized = encryptStorePayload(store);
+  fs.writeFileSync(tmpPath, serialized, { encoding: 'utf8', mode: 0o600 });
   fs.renameSync(tmpPath, STORE_PATH);
   try {
     fs.chmodSync(STORE_PATH, 0o600);
