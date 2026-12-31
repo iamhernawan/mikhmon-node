@@ -312,35 +312,49 @@
     }
   }
 
-  function renderVoucherCardHtml(v) {
+  function assignBatchNumbers(vouchers) {
+    const totals = new Map();
+    const seen = new Map();
+    for (const v of vouchers) {
+      const key = String(v.comment || '').trim() || `__profile__:${v.profile || 'default'}`;
+      totals.set(key, (totals.get(key) || 0) + 1);
+    }
+    return vouchers.map((v) => {
+      const key = String(v.comment || '').trim() || `__profile__:${v.profile || 'default'}`;
+      const num = (seen.get(key) || 0) + 1;
+      seen.set(key, num);
+      return { v, num, total: totals.get(key) || 1 };
+    });
+  }
+
+  function renderVoucherCardHtml(v, num = 0, total = 0) {
     const samePass = v.name === v.password;
     const limit = v.limitUptime ? `Limit: ${escapeHtml(v.limitUptime)}` : '';
     const dnsHost = s4.voucherMeta.dnsName || '';
-    const dns = dnsHost ? `Login: http://${escapeHtml(dnsHost)}` : '';
+    const numLabel = num > 0 && total > 0 ? `<span class="vc-num">${num}/${total}</span>` : '';
     const showQr = Boolean($('vpQrToggle')?.checked);
     const qrUrl = dnsHost
       ? `http://${dnsHost}/login?username=${encodeURIComponent(v.name)}&password=${encodeURIComponent(v.password)}`
       : v.name;
     let qrImg = '';
     if (showQr && typeof window.QRious === 'function') {
-      const qr = new window.QRious({ value: qrUrl, size: 96, level: 'M' });
-      qrImg = `<img src="${qr.toDataURL()}" alt="QR" style="width:76px;height:76px;margin:6px auto 0;display:block;" />`;
+      const qr = new window.QRious({ value: qrUrl, size: 80, level: 'M' });
+      qrImg = `<img src="${qr.toDataURL()}" alt="QR" style="width:60px;height:60px;margin:4px auto 0;display:block;" />`;
     }
     const logoImg = s4.logoDataUrl
-      ? `<img src="${s4.logoDataUrl}" alt="Logo" style="max-height:28px;max-width:110px;object-fit:contain;margin:0 auto 4px;display:block;" />`
+      ? `<img src="${s4.logoDataUrl}" alt="Logo" style="max-height:22px;max-width:96px;object-fit:contain;margin:0 auto 2px;display:block;" />`
       : '';
     return `
       <div class="voucher-card">
         ${logoImg}
-        <div class="vc-brand">${escapeHtml(s4.voucherMeta.hotspotName)}</div>
+        <div class="vc-brand"><span class="vc-brand-name">${escapeHtml(s4.voucherMeta.hotspotName)}</span>${numLabel}</div>
         ${
           samePass
-            ? `<div class="vc-code">${escapeHtml(v.name)}</div><div class="vc-meta">Voucher Code</div>`
-            : `<div class="vc-meta">User: <strong>${escapeHtml(v.name)}</strong></div><div class="vc-meta">Pass: <strong>${escapeHtml(v.password)}</strong></div>`
+            ? `<div class="vc-code">${escapeHtml(v.name)}</div>`
+            : `<div class="vc-meta">User: <strong>${escapeHtml(v.name)}</strong> • Pass: <strong>${escapeHtml(v.password)}</strong></div>`
         }
         ${qrImg}
         <div class="vc-meta">${escapeHtml(v.profile)}${limit ? ` • ${limit}` : ''}</div>
-        ${dns ? `<div class="vc-meta">${dns}</div>` : ''}
       </div>
     `;
   }
@@ -353,7 +367,8 @@
       grid.innerHTML = '<p class="muted">No vouchers matched the current filter.</p>';
       return;
     }
-    grid.innerHTML = s4.vouchers.map(renderVoucherCardHtml).join('');
+    const numbered = assignBatchNumbers(s4.vouchers);
+    grid.innerHTML = numbered.map(({ v, num, total }) => renderVoucherCardHtml(v, num, total)).join('');
   }
 
   function printVouchers() {
@@ -364,11 +379,12 @@
     const tpl = $('vpTemplateSelect').value || 'default';
     const colStyle =
       tpl === 'small'
-        ? 'grid-template-columns: repeat(4, 1fr);'
+        ? 'grid-template-columns: repeat(5, 1fr);'
         : tpl === 'thermal'
         ? 'grid-template-columns: 58mm;'
-        : 'grid-template-columns: repeat(3, 1fr);';
+        : 'grid-template-columns: repeat(4, 1fr);';
 
+    const numbered = assignBatchNumbers(s4.vouchers);
     const win = window.open('', '_blank', 'width=900,height=700');
     win.document.write(`<!DOCTYPE html>
 <html>
@@ -376,17 +392,19 @@
   <meta charset="utf-8" />
   <title>Print Vouchers - ${escapeHtml(s4.voucherMeta.hotspotName)}</title>
   <style>
-    body { font-family: system-ui, -apple-system, sans-serif; margin: 10px; color: #0f172a; }
-    .grid { display: grid; gap: 8px; ${colStyle} }
-    .voucher-card { border: 1px dashed #334155; border-radius: 6px; padding: ${tpl === 'small' ? '7px' : '10px'}; text-align: center; break-inside: avoid; page-break-inside: avoid; }
-    .vc-brand { font-weight: 800; font-size: ${tpl === 'small' ? '12px' : '14px'}; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px; margin-bottom: 6px; }
-    .vc-code { font-family: ui-monospace, monospace; font-size: ${tpl === 'small' ? '13px' : '16px'}; font-weight: 700; background: #f1f5f9; padding: 4px; border-radius: 4px; margin: 4px 0; }
-    .vc-meta { font-size: 11px; color: #475569; margin-top: 3px; }
+    body { font-family: system-ui, -apple-system, sans-serif; margin: 6px; color: #0f172a; }
+    .grid { display: grid; gap: 5px; ${colStyle} }
+    .voucher-card { border: 1px dashed #334155; border-radius: 5px; padding: ${tpl === 'small' ? '4px 5px' : '6px 8px'}; text-align: center; break-inside: avoid; page-break-inside: avoid; line-height: 1.25; }
+    .vc-brand { display: flex; align-items: center; justify-content: space-between; gap: 4px; font-weight: 800; font-size: ${tpl === 'small' ? '10px' : '11px'}; border-bottom: 1px solid #cbd5e1; padding-bottom: 2px; margin-bottom: 3px; text-align: left; }
+    .vc-brand-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .vc-num { font-family: ui-monospace, monospace; font-size: ${tpl === 'small' ? '8px' : '9px'}; font-weight: 700; color: #475569; white-space: nowrap; flex-shrink: 0; }
+    .vc-code { font-family: ui-monospace, monospace; font-size: ${tpl === 'small' ? '12px' : '14px'}; font-weight: 700; background: #f1f5f9; padding: 2px 4px; border-radius: 3px; margin: 2px 0; }
+    .vc-meta { font-size: ${tpl === 'small' ? '9px' : '10px'}; color: #475569; margin-top: 2px; }
     @media print { body { margin: 0; } }
   </style>
 </head>
 <body>
-  <div class="grid">${s4.vouchers.map(renderVoucherCardHtml).join('')}</div>
+  <div class="grid">${numbered.map(({ v, num, total }) => renderVoucherCardHtml(v, num, total)).join('')}</div>
   <script>window.onload = function(){ window.print(); };</script>
 </body>
 </html>`);

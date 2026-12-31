@@ -87,12 +87,13 @@ Buka di browser: **http://127.0.0.1:3000**
    cd /opt/mikhmon-node
    npm install --omit=dev
    ```
-3. **Jalankan dengan PM2 (auto-restart & auto-start saat reboot):**
+3. **Jalankan dengan PM2 (auto-restart & auto-start saat reboot, gunakan mode fork 1 instance):**
    ```bash
-   HOST=127.0.0.1 PORT=3000 ADMIN_USER=admin ADMIN_PASS='GantiPasswordKuat!' pm2 start src/server.js --name mikhmon-node
+   HOST=127.0.0.1 PORT=3000 TRUST_PROXY=1 COOKIE_SECURE=1 ADMIN_USER=admin ADMIN_PASS='GantiPasswordKuat!' pm2 start src/server.js --name mikhmon-node
    pm2 save
    pm2 startup
    ```
+   > **Catatan:** Jangan gunakan PM2 cluster mode karena sesi login dan rate limiter tersimpan di memori. Variabel `ADMIN_PASS` hanya dipakai saat `data/store.json` pertama kali dibuat.
 4. **Reverse Proxy Nginx + HTTPS (disarankan):**
    ```nginx
    server {
@@ -121,7 +122,10 @@ Buka di browser: **http://127.0.0.1:3000**
 | `PORT` | `3000` | Port server HTTP |
 | `HOST` | `127.0.0.1` | Alamat bind server |
 | `ADMIN_USER` | `admin` | Username admin awal (saat `data/store.json` belum ada) |
-| `ADMIN_PASS` | `admin123` | Password admin awal |
+| `ADMIN_PASS` | `admin123` | Password admin awal (saat `data/store.json` belum ada) |
+| `TRUST_PROXY` | *(kosong)* | Set `1` saat berjalan di belakang Nginx/reverse proxy agar rate limiter & `req.secure` akurat |
+| `COOKIE_SECURE` | *(kosong)* | Set `1` untuk memaksa cookie sesi hanya terkirim lewat HTTPS |
+| `ROUTEROS_ALLOW_INSECURE_TLS` | *(kosong)* | Set `1` jika mengizinkan sertifikat self-signed API-SSL (`8729`) secara global |
 
 ---
 

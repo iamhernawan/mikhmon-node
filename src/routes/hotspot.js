@@ -99,12 +99,18 @@ router.post('/users/generate', (req, res) => {
   const comment = String(b.comment || `vc-${stamp}`).trim();
 
   return runRouter(req, res, async (api) => {
+    const existingRows = await api.comm('/ip/hotspot/user/print').catch(() => []);
     const generated = [];
-    const used = new Set();
+    const used = new Set(existingRows.map((u) => String(u.name || '').trim()).filter(Boolean));
 
     for (let i = 0; i < qty; i++) {
       let name = `${prefix}${randomCode(length, charSet)}`;
+      let attempts = 0;
       while (used.has(name)) {
+        attempts += 1;
+        if (attempts > 1000) {
+          throw new Error('Unable to generate enough unique usernames. Increase length or change charset.');
+        }
         name = `${prefix}${randomCode(length, charSet)}`;
       }
       used.add(name);

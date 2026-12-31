@@ -78,7 +78,15 @@ router.get('/selling', (req, res) => {
 
 router.delete('/selling/:rid', (req, res) =>
   runRouter(req, res, async (api) => {
-    await api.comm('/system/script/remove', { '.id': req.params.rid });
+    const rid = String(req.params.rid || '');
+    const rows = await fetchMikhmonScripts(api);
+    const target = rows.find((row) => row['.id'] === rid);
+    if (!target) {
+      const err = new Error('Sales record not found');
+      err.status = 404;
+      throw err;
+    }
+    await api.comm('/system/script/remove', { '.id': rid });
     return { ok: true };
   })
 );

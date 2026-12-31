@@ -168,6 +168,7 @@ router.post('/sessions', requireAuth, (req, res) => {
   }
 
   const ssl = Boolean(body.ssl);
+  const insecureTls = Boolean(body.insecureTls);
   const port = Number(body.port) || (ssl ? 8729 : 8728);
   const autoReloadSec = Math.max(5, Math.min(300, Number(body.autoReloadSec) || 15));
 
@@ -178,6 +179,7 @@ router.post('/sessions', requireAuth, (req, res) => {
     host,
     port,
     ssl,
+    insecureTls,
     username,
     passwordEnc: password ? encryptSecret(password) : '',
     hotspotName: String(body.hotspotName || name).trim(),
@@ -210,6 +212,7 @@ router.put('/sessions/:id', requireAuth, (req, res) => {
     host: body.host !== undefined ? String(body.host).trim() : current.host,
     port: body.port !== undefined ? Number(body.port) || (ssl ? 8729 : 8728) : current.port,
     ssl,
+    insecureTls: body.insecureTls !== undefined ? Boolean(body.insecureTls) : Boolean(current.insecureTls),
     username: body.username !== undefined ? String(body.username).trim() : current.username,
     hotspotName:
       body.hotspotName !== undefined ? String(body.hotspotName).trim() : current.hotspotName,
@@ -243,6 +246,14 @@ router.delete('/sessions/:id', requireAuth, (req, res) => {
   }
   store.sessions = next;
   writeStore(store);
+  const logo = findLogoFile(req.params.id);
+  if (logo && fs.existsSync(logo.path)) {
+    try {
+      fs.unlinkSync(logo.path);
+    } catch {
+      // Ignore cleanup error if logo was already removed
+    }
+  }
   return res.json({ ok: true });
 });
 

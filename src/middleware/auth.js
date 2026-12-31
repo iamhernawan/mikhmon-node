@@ -40,7 +40,7 @@ function getSessionToken(req) {
 
 function isSecureRequest(req) {
   if (!req) return false;
-  return Boolean(req.secure || req.headers['x-forwarded-proto'] === 'https');
+  return Boolean(req.secure);
 }
 
 export function createAuthSession(res, username, req = null) {

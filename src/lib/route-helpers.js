@@ -43,6 +43,7 @@ export async function runRouter(req, res, fn) {
     const result = await withRouterOS(session, password, fn);
     res.json(result);
   } catch (err) {
-    res.status(502).json({ error: err.message || 'RouterOS API request failed' });
+    const status = Number.isInteger(err.status) && err.status >= 400 && err.status < 600 ? err.status : 502;
+    res.status(status).json({ error: err.message || 'RouterOS API request failed' });
   }
 }

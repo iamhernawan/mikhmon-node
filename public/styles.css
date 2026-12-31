@@ -1130,64 +1130,85 @@ textarea:focus {
 /* Voucher Preview Grid */
 .voucher-grid {
   display: grid;
-  gap: 12px;
+  gap: 8px;
 }
 
 .voucher-grid.default {
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
 }
 
 .voucher-grid.small {
-  grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
 }
 
 .voucher-grid.thermal {
-  grid-template-columns: minmax(220px, 260px);
+  grid-template-columns: minmax(200px, 240px);
   justify-content: center;
 }
 
 .voucher-card {
   background: #ffffff;
   color: #0f172a;
-  border: 1.5px dashed #334155;
-  border-radius: 8px;
-  padding: 12px;
+  border: 1px dashed #334155;
+  border-radius: 6px;
+  padding: 6px 8px;
   text-align: center;
-  font-size: 0.84rem;
+  font-size: 0.78rem;
+  line-height: 1.25;
 }
 
 .voucher-card .vc-brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
   font-weight: 800;
-  font-size: 0.95rem;
+  font-size: 0.8rem;
   border-bottom: 1px solid #cbd5e1;
-  padding-bottom: 5px;
-  margin-bottom: 8px;
+  padding-bottom: 3px;
+  margin-bottom: 4px;
+  text-align: left;
+}
+
+.voucher-card .vc-brand-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.voucher-card .vc-num {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: #475569;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .voucher-card .vc-code {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 1.05rem;
+  font-size: 0.96rem;
   font-weight: 700;
   background: #f1f5f9;
-  padding: 5px 8px;
-  border-radius: 4px;
-  margin: 4px 0;
-  letter-spacing: 0.04em;
+  padding: 3px 6px;
+  border-radius: 3px;
+  margin: 2px 0;
+  letter-spacing: 0.03em;
 }
 
 .voucher-card .vc-meta {
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   color: #475569;
-  margin-top: 6px;
+  margin-top: 3px;
 }
 
 .voucher-grid.small .voucher-card {
-  padding: 8px;
-  font-size: 0.76rem;
+  padding: 5px 6px;
+  font-size: 0.7rem;
 }
 
 .voucher-grid.small .voucher-card .vc-code {
-  font-size: 0.92rem;
+  font-size: 0.84rem;
 }
 
 @media (max-width: 820px) {
